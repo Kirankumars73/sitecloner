@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SiteCloner — Free Edition (Ollama + Playwright)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  :root {
+    --bg: #080c10;
+    --bg2: #0d1117;
+    --bg3: #161b22;
+    --bg4: #1c2128;
+    --border: #30363d;
+    --border2: #3d444d;
+    --text: #e6edf3;
+    --text2: #8b949e;
+    --text3: #484f58;
+    --accent: #58a6ff;
+    --accent2: #1f6feb;
+    --green: #3fb950;
+    --green2: #0d4429;
+    --amber: #d29922;
+    --amber2: #3d2b00;
+    --red: #f85149;
+    --red2: #3d0000;
+    --purple: #bc8cff;
+    --agent1: #58a6ff;
+    --agent2: #3fb950;
+    --agent3: #d29922;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── GRID BACKGROUND ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--bg3) 1px, transparent 1px),
+      linear-gradient(90deg, var(--bg3) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity: 0.3;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+
+  /* ── HEADER ── */
+  header {
+    border-bottom: 1px solid var(--border);
+    background: rgba(8,12,16,0.9);
+    backdrop-filter: blur(12px);
+    position: sticky; top: 0; z-index: 100;
+    padding: 0;
+  }
+  .header-inner {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 24px; max-width: 1100px; margin: 0 auto;
+  }
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 18px; font-weight: 800; letter-spacing: -0.5px;
+  }
+  .logo-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent2), var(--purple));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .logo span { color: var(--text2); font-weight: 400; font-size: 14px; margin-left: 4px; }
+  .health-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; padding: 4px 10px;
+    border-radius: 20px; border: 1px solid var(--border);
+    color: var(--text2);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .health-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* ── HERO SECTION ── */
+  .hero { padding: 60px 0 40px; text-align: center; }
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--accent);
+    border: 1px solid var(--accent2); border-radius: 20px;
+    padding: 4px 12px; margin-bottom: 20px;
+    background: rgba(31,111,235,0.1);
+  }
+  .hero h1 {
+    font-size: clamp(36px, 5vw, 56px);
+    font-weight: 800; line-height: 1.1; letter-spacing: -2px;
+    background: linear-gradient(135deg, #e6edf3 0%, #8b949e 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 16px;
+  }
+  .hero h1 em { font-style: normal; -webkit-text-fill-color: var(--accent); }
+  .hero p { color: var(--text2); font-size: 16px; max-width: 520px; margin: 0 auto 32px; line-height: 1.6; }
+
+  /* ── URL INPUT ── */
+  .url-form {
+    max-width: 700px; margin: 0 auto;
+    background: var(--bg3);
+    border: 1px solid var(--border); border-radius: 14px;
+    padding: 6px 6px 6px 20px;
+    display: flex; align-items: center; gap: 8px;
+    transition: border-color 0.2s;
+  }
+  .url-form:focus-within { border-color: var(--accent2); }
+  .url-form i { color: var(--text3); font-size: 14px; flex-shrink: 0; }
+  .url-form input {
+    flex: 1; background: none; border: none; outline: none;
+    color: var(--text); font-family: 'JetBrains Mono', monospace;
+    font-size: 13px; padding: 6px 0;
+  }
+  .url-form input::placeholder { color: var(--text3); }
+  .clone-btn {
+    background: var(--accent2); border: none; color: white;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px;
+    padding: 10px 22px; border-radius: 10px; cursor: pointer;
+    display: flex; align-items: center; gap: 8px;
+    transition: all 0.2s; white-space: nowrap; flex-shrink: 0;
+  }
+  .clone-btn:hover { background: #388bfd; transform: translateY(-1px); }
+  .clone-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* ── PIPELINE ── */
+  .pipeline { margin: 48px 0 32px; }
+  .pipeline-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--text3); text-transform: uppercase;
+    letter-spacing: 2px; margin-bottom: 16px;
+  }
+  .agents-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+  }
+  .agent-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 16px; padding: 20px; position: relative;
+    overflow: hidden; transition: border-color 0.3s;
+  }
+  .agent-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0;
+    height: 3px; opacity: 0; transition: opacity 0.3s;
+  }
+  .agent-card.a1::before { background: var(--agent1); }
+  .agent-card.a2::before { background: var(--agent2); }
+  .agent-card.a3::before { background: var(--agent3); }
+  .agent-card.active { border-color: var(--border2); }
+  .agent-card.active::before { opacity: 1; }
+  .agent-card.done { border-color: var(--border2); }
+  .agent-card.done::before { opacity: 0.6; }
+
+  .agent-number {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; color: var(--text3);
+    margin-bottom: 12px; letter-spacing: 2px;
+  }
+  .agent-icon-wrap {
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; margin-bottom: 12px;
+    background: var(--bg3);
+  }
+  .a1 .agent-icon-wrap { color: var(--agent1); }
+  .a2 .agent-icon-wrap { color: var(--agent2); }
+  .a3 .agent-icon-wrap { color: var(--agent3); }
+  .agent-name { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+  .agent-role { font-size: 11px; color: var(--text2); margin-bottom: 14px; }
+  .agent-status {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--text3);
+    min-height: 32px; line-height: 1.5;
+    border-top: 1px solid var(--border); padding-top: 12px;
+  }
+  .agent-status.running { color: var(--accent); }
+  .agent-status.done-text { color: var(--green); }
+  .agent-status.error-text { color: var(--red); }
+  .spinner { display: inline-block; animation: spin 1s linear infinite; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── CONNECTOR ARROWS ── */
+  .pipeline-connectors {
+    display: flex; align-items: center; justify-content: center;
+    gap: 0; margin-bottom: 0; position: relative;
+  }
+
+  /* ── PROGRESS BAR ── */
+  .progress-track {
+    height: 2px; background: var(--bg3); border-radius: 2px;
+    margin: 20px 0; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; background: linear-gradient(90deg, var(--agent1), var(--agent2), var(--agent3));
+    width: 0%; transition: width 0.5s ease; border-radius: 2px;
+  }
+
+  /* ── OUTPUT AREA ── */
+  .output-section { margin-top: 32px; display: none; }
+  .output-section.visible { display: block; }
+
+  .tabs {
+    display: flex; gap: 0; border-bottom: 1px solid var(--border);
+    margin-bottom: 0;
+  }
+  .tab-btn {
+    background: none; border: none; color: var(--text2);
+    font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 500;
+    padding: 10px 18px; cursor: pointer;
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+    display: flex; align-items: center; gap: 8px;
+    transition: all 0.2s;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { color: var(--text); border-bottom-color: var(--accent); }
+  .tab-count {
+    background: var(--bg3); border-radius: 10px; padding: 1px 7px;
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text3);
+  }
+  .tab-count.red { background: var(--red2); color: var(--red); }
+  .tab-count.green { background: var(--green2); color: var(--green); }
+
+  .tab-panel { display: none; background: var(--bg2); border: 1px solid var(--border); border-top: none; border-radius: 0 0 16px 16px; }
+  .tab-panel.active { display: block; }
+
+  /* Preview */
+  .preview-wrap { position: relative; }
+  .preview-frame { width: 100%; height: 540px; border: none; border-radius: 0 0 16px 16px; background: white; }
+  .preview-toolbar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 16px; border-bottom: 1px solid var(--border);
+    background: var(--bg3);
+  }
+  .preview-dots { display: flex; gap: 6px; }
+  .preview-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot-red { background: #ff5f57; }
+  .dot-yellow { background: #febc2e; }
+  .dot-green { background: #28c840; }
+  .preview-url-bar {
+    flex: 1; background: var(--bg); border-radius: 6px;
+    padding: 4px 10px; font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--text3);
+  }
+  .download-btn {
+    background: var(--green); color: #000; border: none;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 12px;
+    padding: 6px 14px; border-radius: 8px; cursor: pointer;
+    display: flex; align-items: center; gap: 6px;
+    text-decoration: none; transition: all 0.2s;
+  }
+  .download-btn:hover { background: #56d364; }
+
+  /* Code */
+  .code-viewer {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; color: #adbac7; line-height: 1.7;
+    padding: 20px; max-height: 540px; overflow-y: auto;
+    white-space: pre-wrap; word-break: break-all;
+  }
+  .code-toolbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 16px; border-bottom: 1px solid var(--border);
+    background: var(--bg3); border-radius: 0;
+  }
+  .code-meta { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text3); }
+  .copy-btn {
+    background: var(--bg4); border: 1px solid var(--border); color: var(--text2);
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    padding: 4px 12px; border-radius: 6px; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .copy-btn:hover { color: var(--text); border-color: var(--border2); }
+
+  /* QA */
+  .qa-panel { padding: 20px; }
+  .qa-score-bar {
+    display: flex; align-items: center; gap: 20px;
+    background: var(--bg3); border-radius: 12px; padding: 16px 20px;
+    margin-bottom: 20px; border: 1px solid var(--border);
+  }
+  .qa-score-num {
+    font-size: 48px; font-weight: 800; line-height: 1;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .qa-score-grade {
+    font-size: 24px; font-weight: 800;
+    font-family: 'JetBrains Mono', monospace; color: var(--text2);
+  }
+  .qa-score-meta { flex: 1; }
+  .qa-score-label { font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+  .qa-score-track { height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+  .qa-score-fill { height: 100%; border-radius: 3px; transition: width 1s ease; }
+  .qa-checks { display: flex; flex-direction: column; gap: 6px; }
+  .qa-check {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 12px; border-radius: 8px; background: var(--bg3);
+    border: 1px solid var(--border); font-size: 13px;
+  }
+  .qa-check-icon { font-size: 14px; margin-top: 1px; flex-shrink: 0; }
+  .qa-check.pass .qa-check-icon { color: var(--green); }
+  .qa-check.fail.critical .qa-check-icon { color: var(--red); }
+  .qa-check.fail.warning .qa-check-icon { color: var(--amber); }
+  .qa-check.fail.info .qa-check-icon { color: var(--text3); }
+  .qa-check-label { flex: 1; }
+  .qa-check-note { font-size: 11px; color: var(--text3); margin-top: 2px; font-family: 'JetBrains Mono', monospace; }
+  .severity-badge {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    padding: 2px 7px; border-radius: 4px; flex-shrink: 0;
+  }
+  .sev-critical { background: var(--red2); color: var(--red); }
+  .sev-warning { background: var(--amber2); color: var(--amber); }
+  .sev-info { background: var(--bg4); color: var(--text3); }
+
+  /* Requirements */
+  .req-panel { padding: 20px; }
+  .req-banner {
+    background: rgba(188,140,255,0.08); border: 1px solid rgba(188,140,255,0.3);
+    border-radius: 12px; padding: 14px 16px; margin-bottom: 20px;
+    display: flex; gap: 12px; align-items: flex-start; font-size: 13px;
+  }
+  .req-banner i { color: var(--purple); margin-top: 2px; flex-shrink: 0; }
+  .req-card {
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px; margin-bottom: 12px;
+  }
+  .req-card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .req-type-badge {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    padding: 2px 8px; border-radius: 4px; flex-shrink: 0;
+  }
+  .type-api { background: rgba(88,166,255,0.15); color: var(--accent); }
+  .type-dependency { background: rgba(63,185,80,0.15); color: var(--green); }
+  .type-rendering { background: rgba(188,140,255,0.15); color: var(--purple); }
+  .type-access { background: rgba(210,153,34,0.15); color: var(--amber); }
+  .req-name { font-weight: 700; font-size: 14px; }
+  .req-reason { font-size: 13px; color: var(--text2); margin-bottom: 10px; }
+  .req-code {
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    background: var(--bg); padding: 8px 12px; border-radius: 6px;
+    color: var(--green); display: flex; align-items: center; justify-content: space-between;
+  }
+  .req-link { color: var(--accent); text-decoration: none; font-size: 12px; font-family: 'JetBrains Mono', monospace; }
+  .req-link:hover { text-decoration: underline; }
+  .req-priority { font-size: 11px; margin-top: 8px; }
+  .pri-high { color: var(--red); }
+  .pri-medium { color: var(--amber); }
+  .pri-low { color: var(--text3); }
+  .no-reqs {
+    text-align: center; padding: 40px;
+    color: var(--green); font-size: 14px;
+  }
+  .no-reqs i { font-size: 32px; display: block; margin-bottom: 12px; }
+
+  /* Log */
+  .log-panel { padding: 16px; }
+  .log-entry {
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    line-height: 1.7; display: flex; gap: 12px; padding: 3px 0;
+  }
+  .log-time { color: var(--text3); flex-shrink: 0; }
+  .log-agent { flex-shrink: 0; font-weight: 500; }
+  .log-a1 { color: var(--agent1); }
+  .log-a2 { color: var(--agent2); }
+  .log-a3 { color: var(--agent3); }
+  .log-sys { color: var(--purple); }
+  .log-msg { color: var(--text2); }
+  .log-container { max-height: 400px; overflow-y: auto; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 700px) {
+    .agents-grid { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 32px; }
+    .url-form { flex-wrap: wrap; }
+    .clone-btn { width: 100%; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon"><i class="fa-solid fa-robot" style="color:white;font-size:14px"></i></div>
+      SiteCloner <span>Free Edition</span>
+    </div>
+    <div class="health-badge" id="healthBadge">
+      <div class="health-dot"></div>
+      <span id="healthText">connecting...</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <!-- HERO -->
+    <div class="hero">
+      <div class="hero-tag"><i class="fa-solid fa-microchip"></i> 3-Agent AI Pipeline · 100% Free</div>
+      <h1>Clone <em>any</em> website<br>with AI agents</h1>
+      <p>Three specialized AI agents — Analyst, Builder, and QA Inspector — powered by <strong>Ollama</strong> (local, free) or <strong>Groq</strong> (free cloud). No paid APIs needed.</p>
+
+      <div class="url-form">
+        <i class="fa-solid fa-globe"></i>
+        <input type="text" id="urlInput" placeholder="https://veeravivek.vercel.app" value="https://veeravivek.vercel.app" />
+        <button class="clone-btn" id="cloneBtn" onclick="startClone()">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> Clone Site
+        </button>
+      </div>
+    </div>
+
+    <!-- PIPELINE -->
+    <div class="pipeline">
+      <div class="pipeline-label">⬡ Agent Pipeline</div>
+      <div class="agents-grid">
+
+        <!-- Agent 1 -->
+        <div class="agent-card a1" id="agentCard1">
+          <div class="agent-number">AGENT 01</div>
+          <div class="agent-icon-wrap"><i class="fa-solid fa-magnifying-glass-chart"></i></div>
+          <div class="agent-name">The Analyst</div>
+          <div class="agent-role">Fetch · Parse · Blueprint</div>
+          <div class="agent-status" id="status1">Waiting for URL input...</div>
+        </div>
+
+        <!-- Agent 2 -->
+        <div class="agent-card a2" id="agentCard2">
+          <div class="agent-number">AGENT 02</div>
+          <div class="agent-icon-wrap"><i class="fa-solid fa-hammer"></i></div>
+          <div class="agent-name">The Builder</div>
+          <div class="agent-role">Generate · Assemble · Style</div>
+          <div class="agent-status" id="status2">Waiting for analysis...</div>
+        </div>
+
+        <!-- Agent 3 -->
+        <div class="agent-card a3" id="agentCard3">
+          <div class="agent-number">AGENT 03</div>
+          <div class="agent-icon-wrap"><i class="fa-solid fa-clipboard-check"></i></div>
+          <div class="agent-name">QA Inspector</div>
+          <div class="agent-role">Verify · Score · Report</div>
+          <div class="agent-status" id="status3">Waiting for build...</div>
+        </div>
+
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <!-- OUTPUT -->
+    <div class="output-section" id="outputSection">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('preview', this)">
+          <i class="fa-solid fa-display"></i> Preview
+        </button>
+        <button class="tab-btn" onclick="switchTab('code', this)">
+          <i class="fa-solid fa-code"></i> HTML Code
+        </button>
+        <button class="tab-btn" onclick="switchTab('qa', this)">
+          <i class="fa-solid fa-shield-check"></i> QA Report
+          <span class="tab-count" id="qaCount">—</span>
+        </button>
+        <button class="tab-btn" onclick="switchTab('requirements', this)">
+          <i class="fa-solid fa-triangle-exclamation"></i> Requirements
+          <span class="tab-count" id="reqCount">0</span>
+        </button>
+        <button class="tab-btn" onclick="switchTab('log', this)">
+          <i class="fa-solid fa-terminal"></i> Live Log
+        </button>
+      </div>
+
+      <!-- PREVIEW -->
+      <div class="tab-panel active" id="panel-preview">
+        <div class="preview-toolbar">
+          <div class="preview-dots">
+            <div class="preview-dot dot-red"></div>
+            <div class="preview-dot dot-yellow"></div>
+            <div class="preview-dot dot-green"></div>
+          </div>
+          <div class="preview-url-bar" id="previewUrlBar">about:blank</div>
+          <a class="download-btn" id="downloadBtn" href="#" style="display:none">
+            <i class="fa-solid fa-download"></i> Download HTML
+          </a>
+        </div>
+        <iframe class="preview-frame" id="previewFrame" sandbox="allow-scripts allow-same-origin"></iframe>
+      </div>
+
+      <!-- CODE -->
+      <div class="tab-panel" id="panel-code">
+        <div class="code-toolbar">
+          <div class="code-meta" id="codeMeta">No code yet</div>
+          <button class="copy-btn" onclick="copyCode()"><i class="fa-solid fa-copy"></i> Copy</button>
+        </div>
+        <pre class="code-viewer" id="codeViewer"></pre>
+      </div>
+
+      <!-- QA -->
+      <div class="tab-panel" id="panel-qa">
+        <div class="qa-panel">
+          <div class="qa-score-bar" id="qaScoreBar" style="display:none">
+            <div>
+              <div class="qa-score-num" id="qaScoreNum">—</div>
+              <div style="color:var(--text3);font-family:'JetBrains Mono';font-size:11px">/ 100</div>
+            </div>
+            <div class="qa-score-grade" id="qaGrade">—</div>
+            <div class="qa-score-meta">
+              <div class="qa-score-label" id="qaScoreLabel">Running checks...</div>
+              <div class="qa-score-track"><div class="qa-score-fill" id="qaScoreFill" style="width:0%"></div></div>
+            </div>
+          </div>
+          <div class="qa-checks" id="qaChecks">
+            <div style="color:var(--text3);font-size:13px;padding:20px;text-align:center">QA results will appear here...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- REQUIREMENTS -->
+      <div class="tab-panel" id="panel-requirements">
+        <div class="req-panel">
+          <div class="req-banner">
+            <i class="fa-solid fa-robot"></i>
+            <div>
+              <strong>Agent 3 (QA Inspector) → Agent 2 (Builder) report</strong><br>
+              These are tools, APIs, and access permissions that the Builder agent needs for a more accurate clone. Pass them via <code>.env</code>.
+            </div>
+          </div>
+          <div id="reqList">
+            <div style="color:var(--text3);font-size:13px;padding:20px;text-align:center">No requirements flagged yet...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LOG -->
+      <div class="tab-panel" id="panel-log">
+        <div class="log-panel">
+          <div class="log-container" id="logContainer"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────
+let currentJobId = null;
+let cloneHtml = '';
+let allRequirements = [];
+let allChecks = [];
+let activeTab = 'preview';
+let logEntries = [];
+
+// ── Health check ──────────────────────────────────────────────────────────
+async function checkHealth() {
+  try {
+    const r = await fetch('/api/health');
+    const d = await r.json();
+    const badge = document.getElementById('healthBadge');
+    const txt = document.getElementById('healthText');
+    if (d.aiProvider === 'ollama') {
+      txt.textContent = d.ollama.online ? `Ollama ✓ ${d.ollama.model}` : '⚠ Ollama offline';
+      badge.style.borderColor = d.ollama.online ? 'var(--green)' : 'var(--amber)';
+    } else if (d.aiProvider === 'groq') {
+      txt.textContent = d.groq.configured ? `Groq ✓ ${d.groq.model}` : '⚠ Groq key missing';
+      badge.style.borderColor = d.groq.configured ? 'var(--green)' : 'var(--red)';
+    } else {
+      txt.textContent = 'No AI provider';
+      badge.style.borderColor = 'var(--amber)';
+    }
+  } catch(e) {
+    document.getElementById('healthText').textContent = 'Server offline';
+  }
+}
+checkHealth();
+
+// ── Logging ───────────────────────────────────────────────────────────────
+function addLog(agent, message, type = '') {
+  const now = new Date();
+  const time = now.toTimeString().slice(0,8);
+  logEntries.push({ time, agent, message, type });
+
+  const container = document.getElementById('logContainer');
+  const agentLabels = { 0: 'SYS', 1: 'A01', 2: 'A02', 3: 'A03' };
+  const agentClasses = { 0: 'log-sys', 1: 'log-a1', 2: 'log-a2', 3: 'log-a3' };
+  const div = document.createElement('div');
+  div.className = 'log-entry';
+  div.innerHTML = `<span class="log-time">${time}</span><span class="log-agent ${agentClasses[agent] || 'log-sys'}">[${agentLabels[agent] || 'SYS'}]</span><span class="log-msg">${escHtml(message)}</span>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Agent status updaters ─────────────────────────────────────────────────
+function setAgent(n, state, message) {
+  const card = document.getElementById('agentCard' + n);
+  const status = document.getElementById('status' + n);
+  card.className = 'agent-card a' + n + (state ? ' ' + state : '');
+  const cls = state === 'active' ? 'running' : state === 'done' ? 'done-text' : state === 'error' ? 'error-text' : '';
+  const icon = state === 'active' ? '<span class="spinner">⟳</span>' : state === 'done' ? '✓ ' : state === 'error' ? '✗ ' : '';
+  status.className = 'agent-status ' + cls;
+  status.innerHTML = icon + escHtml(message);
+}
+
+function setProgress(pct) {
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+// ── Tab switching ─────────────────────────────────────────────────────────
+function switchTab(tab, btn) {
+  activeTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.getElementById('panel-' + tab).classList.add('active');
+}
+
+// ── Preview ───────────────────────────────────────────────────────────────
+function renderPreview(html, jobId, url) {
+  const blob = new Blob([html], { type: 'text/html' });
+  const blobUrl = URL.createObjectURL(blob);
+  document.getElementById('previewFrame').src = blobUrl;
+  document.getElementById('previewUrlBar').textContent = url + ' (clone)';
+
+  const dlBtn = document.getElementById('downloadBtn');
+  dlBtn.href = '/api/download/' + jobId;
+  dlBtn.download = new URL(url).hostname + '-clone.html';
+  dlBtn.style.display = 'flex';
+}
+
+// ── Code viewer ───────────────────────────────────────────────────────────
+function renderCode(html) {
+  document.getElementById('codeViewer').textContent = html;
+  document.getElementById('codeMeta').textContent = `${(html.length/1024).toFixed(1)}KB · ${html.split('\n').length} lines`;
+}
+
+function copyCode() {
+  navigator.clipboard.writeText(cloneHtml).then(() => {
+    const btn = document.querySelector('.copy-btn');
+    btn.innerHTML = '<i class="fa-solid fa-check"></i> Copied!';
+    setTimeout(() => { btn.innerHTML = '<i class="fa-solid fa-copy"></i> Copy'; }, 2000);
+  });
+}
+
+// ── QA report ─────────────────────────────────────────────────────────────
+function renderQA(checks, score) {
+  const scoreBar = document.getElementById('qaScoreBar');
+  scoreBar.style.display = 'flex';
+
+  const scoreNum = document.getElementById('qaScoreNum');
+  const grade = document.getElementById('qaGrade');
+  const scoreFill = document.getElementById('qaScoreFill');
+  const scoreLabel = document.getElementById('qaScoreLabel');
+
+  scoreNum.textContent = score.score;
+  grade.textContent = score.grade;
+  const color = score.score >= 80 ? 'var(--green)' : score.score >= 60 ? 'var(--amber)' : 'var(--red)';
+  scoreNum.style.color = color;
+  grade.style.color = color;
+  scoreFill.style.background = color;
+  setTimeout(() => { scoreFill.style.width = score.score + '%'; }, 100);
+  scoreLabel.textContent = `${score.passed} passed · ${score.failed} failed · ${score.total} total`;
+
+  const countEl = document.getElementById('qaCount');
+  countEl.textContent = score.total;
+  countEl.className = 'tab-count ' + (score.failed > 0 ? 'red' : 'green');
+
+  const container = document.getElementById('qaChecks');
+  container.innerHTML = checks.map(c => `
+    <div class="qa-check ${c.pass ? 'pass' : 'fail ' + (c.severity || 'info')}">
+      <i class="fa-solid ${c.pass ? 'fa-circle-check' : (c.severity === 'critical' ? 'fa-circle-xmark' : 'fa-triangle-exclamation')} qa-check-icon"></i>
+      <div class="qa-check-label">
+        ${escHtml(c.label)}
+        ${c.note ? `<div class="qa-check-note">${escHtml(c.note)}</div>` : ''}
+      </div>
+      <span class="severity-badge sev-${c.severity || 'info'}">${c.severity || 'info'}</span>
+    </div>
+  `).join('');
+}
+
+// ── Requirements panel ────────────────────────────────────────────────────
+function renderRequirements(requirements) {
+  const countEl = document.getElementById('reqCount');
+  countEl.textContent = requirements.length;
+  countEl.className = 'tab-count ' + (requirements.length > 0 ? 'red' : '');
+
+  const list = document.getElementById('reqList');
+  if (!requirements.length) {
+    list.innerHTML = `<div class="no-reqs"><i class="fa-solid fa-circle-check"></i>No additional tools or access required!<br><small style="color:var(--text3)">Agent 2 cloned the site with available resources.</small></div>`;
+    return;
+  }
+
+  const typeClass = { api_key: 'type-api', dependency: 'type-dependency', rendering: 'type-rendering', access: 'type-access', tool: 'type-api' };
+  list.innerHTML = requirements.map(r => `
+    <div class="req-card">
+      <div class="req-card-header">
+        <span class="req-type-badge ${typeClass[r.type] || 'type-api'}">${(r.type || 'tool').toUpperCase()}</span>
+        <div class="req-name">${escHtml(r.name || '')}</div>
+        ${r.priority ? `<span class="req-priority pri-${r.priority}">● ${r.priority} priority</span>` : ''}
+      </div>
+      <div class="req-reason">${escHtml(r.reason || r.note || '')}</div>
+      ${r.envVar ? `<div class="req-code"><span>${r.envVar}=your_key_here</span></div>` : ''}
+      ${r.install ? `<div class="req-code" style="margin-top:6px"><span>${r.install}</span></div>` : ''}
+      ${(r.url || r.howToGet) ? `<div style="margin-top:10px"><a class="req-link" href="${r.url || r.howToGet}" target="_blank"><i class="fa-solid fa-arrow-up-right-from-square"></i> Get it here → ${r.url || r.howToGet}</a></div>` : ''}
+      ${r.cost ? `<div style="font-size:11px;color:var(--text3);margin-top:6px"><i class="fa-solid fa-tag"></i> ${r.cost}</div>` : ''}
+    </div>
+  `).join('');
+}
+
+// ── Main clone function ───────────────────────────────────────────────────
+async function startClone() {
+  const url = document.getElementById('urlInput').value.trim();
+  if (!url || !url.startsWith('http')) {
+    alert('Please enter a valid URL starting with http:// or https://');
+    return;
+  }
+
+  // Reset state
+  cloneHtml = '';
+  allRequirements = [];
+  allChecks = [];
+  currentJobId = null;
+  logEntries = [];
+  document.getElementById('logContainer').innerHTML = '';
+  document.getElementById('qaChecks').innerHTML = '<div style="color:var(--text3);font-size:13px;padding:20px;text-align:center">Running checks...</div>';
+  document.getElementById('qaScoreBar').style.display = 'none';
+  document.getElementById('reqList').innerHTML = '<div style="color:var(--text3);font-size:13px;padding:20px;text-align:center">Collecting requirements...</div>';
+  document.getElementById('reqCount').textContent = '0';
+  document.getElementById('qaCount').textContent = '—';
+  document.getElementById('downloadBtn').style.display = 'none';
+  document.getElementById('previewFrame').src = 'about:blank';
+  document.getElementById('codeViewer').textContent = '';
+  document.getElementById('previewUrlBar').textContent = 'Cloning ' + url + '...';
+
+  setAgent(1, '', 'Starting...'); setAgent(2, '', 'Waiting...'); setAgent(3, '', 'Waiting...');
+  setProgress(0);
+
+  document.getElementById('cloneBtn').disabled = true;
+  document.getElementById('outputSection').className = 'output-section visible';
+
+  addLog(0, `Starting clone pipeline for: ${url}`);
+
+  // SSE stream
+  const evtSource = new EventSource(`/api/clone?url=${encodeURIComponent(url)}`);
+
+  evtSource.addEventListener('start', e => {
+    const d = JSON.parse(e.data);
+    currentJobId = d.jobId;
+    addLog(0, 'Job started: ' + d.jobId);
+    setProgress(3);
+  });
+
+  evtSource.addEventListener('progress', e => {
+    const d = JSON.parse(e.data);
+    const agentNum = d.agent;
+    addLog(agentNum, d.message);
+    if (agentNum === 1) { setAgent(1, 'active', d.message); setProgress(5 + 25 * Math.random()); }
+    if (agentNum === 2) { setAgent(2, 'active', d.message); setProgress(40 + 20 * Math.random()); }
+    if (agentNum === 3) { setAgent(3, 'active', d.message); setProgress(75 + 10 * Math.random()); }
+  });
+
+  evtSource.addEventListener('agent1_done', e => {
+    const d = JSON.parse(e.data);
+    setAgent(1, 'done', `Done. Method: ${d.fetchMethod}`);
+    setProgress(38);
+    addLog(1, `Blueprint ready. Fetch method: ${d.fetchMethod}`);
+  });
+
+  evtSource.addEventListener('agent2_done', e => {
+    const d = JSON.parse(e.data);
+    setAgent(2, 'done', `Generated ${Math.round(d.size/1024)}KB HTML`);
+    setProgress(72);
+    addLog(2, `HTML generated: ${Math.round(d.size/1024)}KB, ${d.tokensUsed} tokens used`);
+  });
+
+  evtSource.addEventListener('agent3_done', e => {
+    const d = JSON.parse(e.data);
+    setAgent(3, 'done', `Score: ${d.score.score}/100 (${d.score.grade})`);
+    setProgress(95);
+    allChecks = d.checks || [];
+    allRequirements = [...allRequirements, ...(d.requirements || [])];
+    renderQA(allChecks, d.score);
+    renderRequirements(allRequirements);
+    addLog(3, `QA done. Score: ${d.score.score}/100. Checks: ${d.score.total}. Requirements flagged: ${allRequirements.length}`);
+  });
+
+  evtSource.addEventListener('requirements', e => {
+    const d = JSON.parse(e.data);
+    allRequirements = [...allRequirements, ...(d.requirements || [])];
+    addLog(d.agent, `Requirements flagged: ${d.requirements.map(r=>r.name).join(', ')}`);
+    renderRequirements(allRequirements);
+  });
+
+  evtSource.addEventListener('complete', e => {
+    const d = JSON.parse(e.data);
+    setProgress(100);
+    addLog(0, `Pipeline complete! Download: /api/download/${d.jobId}`);
+
+    // Fetch the generated HTML for preview/code tabs
+    fetch(`/api/preview/${d.jobId}`)
+      .then(r => r.text())
+      .then(html => {
+        cloneHtml = html;
+        renderPreview(html, d.jobId, url);
+        renderCode(html);
+      });
+
+    document.getElementById('cloneBtn').disabled = false;
+    evtSource.close();
+  });
+
+  evtSource.addEventListener('error', e => {
+    let d = {};
+    try { d = JSON.parse(e.data); } catch(err) {}
+    const agentNum = d.agent || 0;
+    setAgent(agentNum || 1, 'error', d.message || 'Error occurred');
+    addLog(agentNum, 'ERROR: ' + (d.message || 'Unknown error'));
+    if (d.requirements?.length) {
+      allRequirements = [...allRequirements, ...d.requirements];
+      renderRequirements(allRequirements);
+    }
+    document.getElementById('cloneBtn').disabled = false;
+    evtSource.close();
+    setProgress(0);
+  });
+
+  evtSource.onerror = () => {
+    addLog(0, 'Connection error — check server is running');
+    document.getElementById('cloneBtn').disabled = false;
+    evtSource.close();
+  };
+}
+
+// Allow Enter key
+document.getElementById('urlInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') startClone();
+});
+</script>
+</body>
+</html>
